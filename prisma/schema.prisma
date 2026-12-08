@@ -1,0 +1,98 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id           String     @id @default(cuid())
+  username     String     @unique
+  passwordHash String
+  recoveryHash String
+  timezone     String     @default("Asia/Kolkata")
+  apiTokenHash String?    @unique
+  createdAt    DateTime   @default(now())
+  playlists    Playlist[]
+  lastSeenAt   DateTime?
+  usage        DailyUsage[]
+}
+
+model Playlist {
+  id        String             @id @default(cuid())
+  userId    String
+  user      User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  ytId      String
+  title     String
+  startedAt DateTime           @default(now())
+  videos    Video[]
+  snapshots DailySnapshot[]
+  analyses  SyllabusAnalysis[]
+
+  @@unique([userId, ytId])
+}
+
+model Video {
+  id             String      @id @default(cuid())
+  playlistId     String
+  playlist       Playlist    @relation(fields: [playlistId], references: [id], onDelete: Cascade)
+  ytVideoId      String
+  title          String
+  position       Int
+  durationSec    Int
+  watchedSec     Int         @default(0)
+  completedAt    DateTime?
+  lastProgressAt DateTime?
+  transcript     Transcript?
+
+  @@unique([playlistId, ytVideoId])
+}
+
+model Transcript {
+  videoId String @id
+  video   Video  @relation(fields: [videoId], references: [id], onDelete: Cascade)
+  text    String @db.Text
+}
+
+model DailySnapshot {
+  id            String    @id @default(cuid())
+  playlistId    String
+  playlist      Playlist  @relation(fields: [playlistId], references: [id], onDelete: Cascade)
+  date          String
+  watchedSec    Int       @default(0)
+  cumulativeSec Int       @default(0)
+  percent       Float     @default(0)
+  daysLeft      Float?
+  etaDate       DateTime?
+
+  @@unique([playlistId, date])
+}
+
+model SyllabusAnalysis {
+  id              String   @id @default(cuid())
+  playlistId      String
+  playlist        Playlist @relation(fields: [playlistId], references: [id], onDelete: Cascade)
+  syllabus        String   @db.Text
+  topics          Json
+  coveragePercent Int
+  verdict         String
+  createdAt       DateTime @default(now())
+}
+
+model RateLimit {
+  key         String   @id
+  count       Int
+  windowStart DateTime
+}
+
+model DailyUsage {
+  id      String @id @default(cuid())
+  userId  String
+  user    User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  date    String
+  seconds Int    @default(0)
+
+  @@unique([userId, date])
+}
