@@ -17,6 +17,12 @@ Pace2Learn is a study companion for students who learn from YouTube. Add a playl
 
 ## Screenshots
 
+### Learning dashboard
+
+![Pace2Learn dashboard with example courses and completion progress](docs/screenshots/dashboard-demo.png)
+
+The dashboard screenshot uses fictional student and course progress data; no real account information is shown.
+
 ### Sign in
 
 ![Pace2Learn sign-in screen](docs/screenshots/login.png)
@@ -192,4 +198,3 @@ The GitHub repository contains the source code. Use the local tutorial to start 
 ## Author
 
 Naman Kumar Singh — [GitHub](https://github.com/namankumarsingh771-coder).
-\n
