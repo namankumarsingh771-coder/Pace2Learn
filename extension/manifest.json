@@ -1,0 +1,14 @@
+{
+  "manifest_version": 3,
+  "name": "Pace2Learn Sync",
+  "version": "1.0",
+  "description": "Syncs your YouTube lecture progress to Pace2Learn",
+  "permissions": ["storage"],
+  "host_permissions": ["http://localhost:3000/*"],
+  "background": { "service_worker": "background.js", "scripts": ["background.js"] },
+  "content_scripts": [
+    { "matches": ["https://www.youtube.com/*", "https://m.youtube.com/*"], "js": ["content.js"] }
+  ],
+  "options_ui": { "page": "options.html", "open_in_tab": true },
+  "browser_specific_settings": { "gecko": { "id": "sync@pace2learn.app" } }
+}

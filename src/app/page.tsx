@@ -1,95 +1,83 @@
-import Image from "next/image";
-import styles from "./page.module.css";
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { prisma } from "@/lib/prisma";
+import { getUser } from "@/lib/auth";
+import { computeStats } from "@/lib/pace";
+import AddPlaylist from "@/components/AddPlaylist";
+import AutoRefresh from "@/components/AutoRefresh";
+import InstallButton from "@/components/InstallButton";
+import { SignOut } from "@/components/AuthButtons";
 
-export default function Home() {
+export const dynamic = "force-dynamic";
+
+export default async function Home() {
+  const user = await getUser();
+  if (!user) redirect("/login");
+
+  const playlists = await prisma.playlist.findMany({
+    where: { userId: user.id },
+    include: {
+      videos: { select: { durationSec: true, watchedSec: true } },
+      snapshots: { select: { date: true, watchedSec: true } },
+    },
+    orderBy: { startedAt: "desc" },
+  });
+
+  const isAdmin = user.username === process.env.ADMIN_USERNAME;
+
   return (
-    <div className={styles.page}>
-      <main className={styles.main}>
-        <Image
-          className={styles.logo}
-          src="https://nextjs.org/icons/next.svg"
-          alt="Next.js logo"
-          width={180}
-          height={38}
-          priority
-        />
-        <ol>
-          <li>
-            Get started by editing <code>src/app/page.tsx</code>.
-          </li>
-          <li>Save and see your changes instantly.</li>
-        </ol>
+    <>
+      <AutoRefresh />
 
-        <div className={styles.ctas}>
-          <a
-            className={styles.primary}
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
+      <div className="row" style={{ alignItems: "center" }}>
+        <h1 style={{ flex: 1, margin: "8px 0" }}>
+          Pace<span style={{ color: "var(--accent)" }}>2</span>Learn
+        </h1>
+        <InstallButton />
+        {isAdmin && (
+          <Link href="/admin" style={{ textDecoration: "none" }}>
+            <button className="ghost">Admin</button>
+          </Link>
+        )}
+        <Link href="/settings" style={{ textDecoration: "none" }}>
+          <button className="ghost">Settings</button>
+        </Link>
+        <SignOut />
+      </div>
+
+      <p>
+        <small>Hi, {user.username}</small>
+      </p>
+
+      <AddPlaylist />
+
+      {playlists.length === 0 && (
+        <p>
+          <small>No playlists yet. Paste a YouTube playlist or video link above and click Track.</small>
+        </p>
+      )}
+
+      {playlists.map((p) => {
+        const s = computeStats(p.videos, p.snapshots, p.startedAt, user.timezone);
+        return (
+          <Link
+            key={p.id}
+            href={`/playlist/${p.id}`}
+            style={{ textDecoration: "none", color: "inherit", display: "block" }}
           >
-            <Image
-              className={styles.logo}
-              src="https://nextjs.org/icons/vercel.svg"
-              alt="Vercel logomark"
-              width={20}
-              height={20}
-            />
-            Deploy now
-          </a>
-          <a
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-            className={styles.secondary}
-          >
-            Read our docs
-          </a>
-        </div>
-      </main>
-      <footer className={styles.footer}>
-        <a
-          href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="https://nextjs.org/icons/file.svg"
-            alt="File icon"
-            width={16}
-            height={16}
-          />
-          Learn
-        </a>
-        <a
-          href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="https://nextjs.org/icons/window.svg"
-            alt="Window icon"
-            width={16}
-            height={16}
-          />
-          Examples
-        </a>
-        <a
-          href="https://nextjs.org?utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="https://nextjs.org/icons/globe.svg"
-            alt="Globe icon"
-            width={16}
-            height={16}
-          />
-          Go to nextjs.org →
-        </a>
-      </footer>
-    </div>
+            <div className="card">
+              <b>{p.title}</b>
+              <div className="bar" style={{ margin: "8px 0" }}>
+                <div style={{ width: `${s.percent}%` }} />
+              </div>
+              <small>
+                {s.percent.toFixed(1)}% ·{" "}
+                {s.daysLeft === null ? "no pace yet" : `${Math.ceil(s.daysLeft)} days left`}
+              </small>
+            </div>
+          </Link>
+        );
+      })}
+    </>
   );
 }
